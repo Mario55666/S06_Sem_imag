@@ -1461,6 +1461,60 @@ body {
 }
 
 /* Footer */
+
+/* ============== MOBILE ACTANT PICKER (panel inferior) ============== */
+.mobile-role-picker {
+  position: fixed; inset: 0;
+  background: rgba(15,26,48,0.88);
+  display: none; align-items: flex-end; justify-content: center;
+  z-index: 2200; padding: 0; backdrop-filter: blur(5px);
+}
+.mobile-role-picker.is-open { display: flex; animation: fadeIn 0.22s ease-out; }
+.mobile-role-picker__sheet {
+  width: min(680px,100%);
+  background: var(--paper);
+  border: 2px solid var(--orange); border-bottom: none;
+  box-shadow: 0 -8px 28px rgba(15,26,48,0.30);
+  padding: 20px 18px 22px;
+}
+.mobile-role-picker__tag {
+  font-family: var(--f-mono); font-size: 10px;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--orange); margin-bottom: 6px;
+}
+.mobile-role-picker__chip-label {
+  font-family: var(--f-display); font-weight: 700; font-size: 19px;
+  color: var(--navy); margin: 0 0 4px; line-height: 1.1;
+}
+.mobile-role-picker__hint {
+  font-size: 13px; color: var(--gray-40); margin: 0 0 14px; line-height: 1.45;
+}
+.mobile-role-picker__roles {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+@media (max-width:420px){
+  .mobile-role-picker__roles { grid-template-columns: 1fr; }
+}
+.mobile-role-btn {
+  border: 1.5px solid var(--navy); background: var(--cream); color: var(--navy);
+  padding: 13px 12px; font-family: var(--f-mono); font-size: 12px;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  cursor: pointer; text-align: left; transition: all .18s;
+}
+.mobile-role-btn:active { background: var(--orange); border-color: var(--orange); color:#fff; }
+.mobile-role-picker__actions {
+  display: flex; justify-content: flex-end; margin-top: 14px;
+}
+.mobile-actant-help {
+  display: none; margin: 10px 0 0;
+  background: rgba(232,98,26,0.09); border-left: 4px solid var(--orange);
+  padding: 10px 13px; font-family: var(--f-mono);
+  font-size: 11px; color: var(--navy); line-height: 1.5;
+}
+@media (max-width:768px){ .mobile-actant-help { display: block; } }
+/* PDF button icon */
+.btn--pdf::before { content: "↓ "; font-weight:700; }
+
 .app-footer {
   border-top: 1px solid var(--navy);
   padding: 24px;
@@ -2728,7 +2782,7 @@ body {
 
 /* =====================================================
    BOTÓN DEMO OCULTO · solo para el docente
-   Rellena automáticamente el caso modelo (Banco) para
+   Rellena automáticamente el caso modelo (Casino · 1xBET) para
    demostrar el flujo completo en clase.
    ===================================================== */
 #btnDemoFill {
@@ -3392,7 +3446,7 @@ body {
   <div class="global-progress"><div class="global-progress__bar" id="globalBar" style="width:0%"></div></div>
 </header>
 
-<!-- BOTÓN DEMO OCULTO · payaso · rellena caso ejemplo (Banco) -->
+<!-- BOTÓN DEMO OCULTO · payaso · rellena caso ejemplo (Casino · 1xBET) -->
 <button id="btnDemoFill" type="button"
   title="Modo demo · rellena automáticamente el caso modelo"
   aria-label="Rellenar datos demo del caso modelo">🤡</button>
@@ -3783,6 +3837,7 @@ body {
           <div class="actant-pool__counter"><strong id="poolCounter">18</strong> módulos disponibles</div>
         </div>
         <p style="font-family:var(--f-mono);font-size:11px;color:rgba(245,240,232,0.7);margin:0 0 12px;letter-spacing:0.04em;">Arrastra (desktop) o pulsa (móvil) cada ficha hacia el rol que le corresponde arriba. Algunas fichas son distractores de otros sectores.</p>
+        <div class="mobile-actant-help">📱 En <strong>celular</strong>: toca una ficha → elige el rol en el panel que aparece. No necesitas arrastrar.</div>
         <div class="actant-chips" id="actantChips"></div>
       </div>
 
@@ -4016,7 +4071,7 @@ body {
             Tarjeta de plenario · siguiente paso →
             <button type="button" class="help-trigger" data-open-dialog="dialogPlenary" aria-label="¿Qué es la tarjeta de plenario?" style="margin-left:4px;"></button>
           </button>
-          <button class="btn btn--ghost" id="btnPrint">Imprimir informe</button>
+          <button class="btn btn--ghost" id="btnPrint">Descargar PDF del informe</button>
           <button class="btn btn--ghost" id="btnEmail">Enviar por correo</button>
           <button class="btn btn--ghost" id="btnReset" style="margin-left:auto;">Reiniciar todo</button>
         </div>
@@ -4096,7 +4151,7 @@ body {
         </div>
 
         <div style="margin-top:24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-          <button class="btn btn--orange btn--lg" id="btnPrintPlenary">Imprimir tarjeta de plenario</button>
+          <button class="btn btn--orange btn--lg" id="btnPrintPlenary">Descargar PDF de plenario</button>
           <button class="btn btn--ghost" id="btnBackReport">← Volver al informe</button>
           <button class="btn btn--csv" id="btnDownloadPlenaryCSV">Descargar tarjeta CSV</button>
         </div>
@@ -5092,7 +5147,12 @@ function initActantes(){
         setTimeout(()=>chip.classList.remove('is-trap-revealed'), 1800);
         return;
       }
-      // Buscar el slot del rol que CORRESPONDE a esta ficha
+      /* ── Móvil/táctil: panel inferior de selección de rol ── */
+      if(isMobileLike()){
+        openMobileRolePicker(a);
+        return;
+      }
+      /* ── Desktop: autoubicación directa ── */
       const targetSlot=$(`.actant-slot[data-role="${a.role}"]`);
       if(!targetSlot){ toast('Slot no encontrado', 'error'); return; }
       if(targetSlot.classList.contains('is-filled')){
@@ -5185,12 +5245,100 @@ function checkActants(){
   const all=Object.values(appState.actantes).filter((v,k)=>!['justificacion','disenso'].includes(Object.keys(appState.actantes)[k])).every(Boolean);
   $('#btnGoReport').disabled=!all;
 }
+
+/* ── DETECCIÓN TÁCTIL ─────────────────────────────────────────── */
+function isMobileLike(){
+  return window.matchMedia('(max-width:768px),(pointer:coarse)').matches;
+}
+
+/* ── PANEL INFERIOR MÓVIL PARA ACTANTES ─────────────────────────── */
+function openMobileRolePicker(data){
+  const picker = $('#mobileRolePicker');
+  const rolesWrap = $('#mobilePickerRoles');
+  const chipLabel = $('#mobilePickerChipLabel');
+  if(!picker||!rolesWrap||!chipLabel) return;
+  chipLabel.textContent = data.label || '—';
+  rolesWrap.innerHTML = '';
+  const ROLES = [
+    { id:'destinador',   label:'Destinador',   hint:'quien autoriza' },
+    { id:'objeto',       label:'Objeto',        hint:'lo que se desea' },
+    { id:'destinatario', label:'Destinatario',  hint:'a quién llega' },
+    { id:'ayudante',     label:'Ayudante',      hint:'facilita la acción' },
+    { id:'sujeto',       label:'Sujeto',        hint:'protagonista' },
+    { id:'oponente',     label:'Oponente',      hint:'obstaculiza' },
+  ];
+  ROLES.forEach(({id, label:rl, hint})=>{
+    const slot = $(`.actant-slot[data-role="${id}"]`);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mobile-role-btn';
+    const occupied = slot && slot.classList.contains('is-filled');
+    btn.innerHTML = `<strong>${rl}</strong><br><span style="font-size:10px;opacity:0.6;">${occupied?'⚠ Ocupado':hint}</span>`;
+    if(occupied) btn.style.opacity = '0.45';
+    btn.addEventListener('click',()=>{
+      if(occupied){
+        toast(`El rol "${rl}" ya está ocupado · libéralo primero`, 'error');
+        return;
+      }
+      if(!slot){ toast('Slot no encontrado', 'error'); return; }
+      if(data.role !== id){
+        toast(`✗ "${data.label}" es ${String(data.role).toUpperCase()}, no ${String(id).toUpperCase()}`, 'error');
+        slot.style.animation='shake 0.4s';
+        setTimeout(()=>slot.style.animation='', 500);
+        closeMobileRolePicker();
+        return;
+      }
+      fillSlot(slot, data);
+      closeMobileRolePicker();
+    });
+    rolesWrap.appendChild(btn);
+  });
+  picker.classList.add('is-open');
+  picker.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
+}
+function closeMobileRolePicker(){
+  const picker = $('#mobileRolePicker');
+  if(!picker) return;
+  picker.classList.remove('is-open');
+  picker.setAttribute('aria-hidden','true');
+  document.body.style.overflow='';
+}
+
+/* ── GENERADOR PDF CON html2pdf (funciona en móvil y desktop) ─── */
+function generatePDF(elementId, filename, bgColor){
+  const el = $('#'+elementId);
+  if(!el||typeof html2pdf==='undefined'){
+    toast('No se pudo generar el PDF', 'error'); return;
+  }
+  const opt = {
+    margin: [8,8,8,8],
+    filename: filename || 'documento.pdf',
+    image: { type:'jpeg', quality:0.97 },
+    html2canvas: { scale:2, useCORS:true,
+                   backgroundColor: bgColor||'#FAF6EE', scrollY:0 },
+    jsPDF: { unit:'mm', format:'a4', orientation:'portrait' },
+    pagebreak: { mode:['avoid-all','css','legacy'] }
+  };
+  toast('⏳ Generando PDF...', '');
+  html2pdf().set(opt).from(el).save()
+    .then(()=>toast('✅ PDF descargado correctamente', 'ok'))
+    .catch(()=>toast('⚠ Error al generar el PDF', 'error'));
+}
+
 function initActantesEvents(){
   $('#btnGoReport').addEventListener('click',()=>{
     appState.actantes.justificacion=$('#justifyActants').value.trim();
     appState.actantes.disenso=$('#disensoActants').value.trim();
     goTo(4);
     generateReport();
+  });
+  // Cerrar panel móvil
+  const _closePicker = $('#btnCloseMobilePicker');
+  const _picker = $('#mobileRolePicker');
+  if(_closePicker) _closePicker.addEventListener('click', closeMobileRolePicker);
+  if(_picker) _picker.addEventListener('click', e=>{
+    if(e.target === _picker) closeMobileRolePicker();
   });
 }
 
@@ -5266,7 +5414,11 @@ function initReport(){
       location.reload();
     }
   });
-  $('#btnPrint').addEventListener('click',()=>window.print());
+  $('#btnPrint').addEventListener('click',()=>{
+    const sec=SECTORES.find(s=>s.id===appState.sector);
+    const fname=`informe-${sec?sec.id:'sector'}-${appState.grupo.numero||'00'}.pdf`;
+    generatePDF('report', fname, '#FAF6EE');
+  });
   $('#btnEmail').addEventListener('click',()=>{
     const sec=SECTORES.find(s=>s.id===appState.sector);
     if(!sec){ toast('Selecciona un sector primero', 'error'); return; }
@@ -5324,16 +5476,10 @@ function initPlenary(){
   });
 
   $('#btnPrintPlenary').addEventListener('click',()=>{
-    const sec = SECTORES.find(s => s.id === appState.sector);
-    const p = appState.plenario || {};
-    const grupo = appState.grupo || {};
-    const sectorName = sec ? sec.name : '—';
-    const sectorBrand = sec ? sec.brand : '';
-    const cuadrante = sec ? sec.quadrant : '—';
-    const groupNum = grupo.numero || '00';
-    const groupName = grupo.nombre || 'Grupo —';
-    const integrantes = (grupo.miembros || []).filter(m => m.nombre).map(m => m.nombre).join(' · ') || '—';
-    const fecha = new Date().toLocaleDateString('es-PE', { day:'numeric', month:'long', year:'numeric' });
+    const sec=SECTORES.find(s=>s.id===appState.sector);
+    const fname=`plenario-${sec?sec.id:'sector'}-${appState.grupo.numero||'00'}.pdf`;
+    generatePDF('plenaryCardPreview', fname, '#1B2A4A');
+  });
 
     const escape = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
@@ -5538,6 +5684,22 @@ function initPlenary(){
     // Auto-disparar el diálogo de impresión a los 600ms
     setTimeout(() => { try { window.print(); } catch(e){} }, 600);
   <\/script>
+
+<!-- ============================================================
+     MOBILE ROLE PICKER · panel inferior para colocar actantes
+     ============================================================ -->
+<div class="mobile-role-picker" id="mobileRolePicker" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="mobile-role-picker__sheet">
+    <div class="mobile-role-picker__tag">Modo táctil · Diagrama de Greimas</div>
+    <div class="mobile-role-picker__chip-label" id="mobilePickerChipLabel">—</div>
+    <p class="mobile-role-picker__hint">¿A qué rol corresponde este actante? Toca para ubicarlo.</p>
+    <div class="mobile-role-picker__roles" id="mobilePickerRoles"></div>
+    <div class="mobile-role-picker__actions">
+      <button class="btn btn--ghost" id="btnCloseMobilePicker" type="button">✕ Cancelar</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>`;
 
@@ -5818,7 +5980,7 @@ function registerSW(){
 
 /* =========================================================
    DEMO FILL · solo para el docente
-   Rellena automáticamente el caso modelo (Banco · Confianza)
+   Rellena automáticamente el caso modelo (Casino · 1xBET)
    con respuestas correctas + deliberación + plenario,
    dejando al usuario directamente en el informe (Fase 4).
    ========================================================= */
@@ -5835,45 +5997,45 @@ function runDemoFill(){
       { nombre:'Diego Flores',   codigo:'U2025004', email:'diego@example.com',   rol:'auditor' }
     ];
   }
-  // 2. Sector activo: BANCO (caso modelo del docente)
-  appState.sector = 'banco';
+  // 2. Sector activo: CASINO · 1xBET (caso modelo del docente)
+  appState.sector = 'casino';
 
-  // 3. Calibración tensiva (Banco = Baja Intensidad + Alta Extensión)
+  // 3. Calibración tensiva (Casino = Alta Intensidad + Baja Extensión → Emocional Nicho)
   appState.tension = {
-    intensidad: 'baja',
-    extension: 'alta',
-    justificacion: 'La paleta cromática serena (azules y blancos), la metáfora del cerdito-alcancía relajado en la playa y el énfasis en datos (5.5%, S/100, S/35) construyen un mensaje sobrio dirigido a un público amplio. La intensidad emocional es baja porque el código institucional pide confianza, no euforia; la extensión es alta porque el producto debe llegar a cualquier ahorrista desde S/100, sin segmentar.',
-    consenso: 'unanime',
+    intensidad: 'alta',
+    extension: 'baja',
+    justificacion: 'La paleta rojiza de alto contraste, la figura del hincha eufórico con los colores de la selección peruana y el copy "¡GANA JUNTO AL EQUIPO!" disparan la intensidad sensorial al máximo. La extensión es baja porque el mensaje apela exclusivamente al apostador deportivo masculino de 18-35 años, aficionado al fútbol: un nicho acotado, no al público masivo en general. La combinación Alta Intensidad + Baja Extensión define el cuadrante Emocional Nicho.',
+    consenso: 'mayoria',
+    disenso: 'Un integrante propuso que la presencia de la selección implicaba extensión alta porque "el fútbol es de todos". El grupo descartó el argumento porque la acción de apostar segmenta el público; el fútbol es el vehículo de identificación, no el perfil del usuario.'
+  };
+
+  // 4. Modelo actancial (Casino · 1xBET)
+  appState.actantes = {
+    sujeto: 'El apostador deportivo',
+    objeto: 'Ganancia / Premio',
+    destinador: '1xBET — La casa de apuestas',
+    destinatario: 'Aficionado al fútbol 18-35',
+    ayudante: 'Bono de bienvenida',
+    oponente: 'La probabilidad real',
+    justificacion: 'El Eje del Poder revela la mayor opacidad de la campaña: el Ayudante (Bono de bienvenida) ocupa el centro del visual, reforzando la idea de que la victoria es alcanzable; el Oponente (la probabilidad real de perder) está completamente oculto — la campaña nunca menciona odds, estadísticas ni pérdidas. Como grupo interpretamos esta elisión como una decisión estratégica-comunicacional que maximiza la ilusión de control del apostador.',
     disenso: ''
   };
 
-  // 4. Modelo actancial (Banco)
-  appState.actantes = {
-    sujeto: 'El ahorrista',
-    objeto: 'Rendimiento 5.5% anual',
-    destinador: 'La institución financiera',
-    destinatario: 'Cliente desde S/ 100',
-    ayudante: 'Fondo de Seguro de Depósitos',
-    oponente: 'La inflación',
-    justificacion: 'El eje del poder está cuidadosamente equilibrado: el Ayudante (Fondo de Seguro de Depósitos) aparece visible en la letra pequeña como respaldo institucional; el Oponente (la inflación) está oculto retóricamente — la campaña no nombra qué erosiona el ahorro, solo promete que "tu dinero crece". Como grupo leemos esa elisión como decisión estratégica: hacer visible la inflación rompería la promesa de calma.',
-    disenso: 'Una integrante propuso considerar a "los productos especulativos de competencia" como oponente alterno. Se descartó porque el anuncio no los confronta directamente.'
-  };
-
   // 5. Hipótesis y meta-cognición
-  appState.hypothesis = 'Hipótesis del grupo: el anuncio oculta al Oponente (inflación) para sostener el código de calma institucional.';
-  appState.meta = 'La hipótesis inicial fue parcialmente correcta. Lo que no habíamos visto antes del análisis actancial es que el Ayudante (Fondo de Seguro de Depósitos) sí está presente, solo que jerárquicamente subordinado: aparece en el legal, no en el visual principal. Greimas nos permitió leer la jerarquía visual como jerarquía narrativa.';
+  appState.hypothesis = 'Hipótesis del grupo: el anuncio oculta al Oponente (probabilidad real de perder) porque nombrarlo destruiría el código emocional de euforia y victoria inminente.';
+  appState.meta = 'La hipótesis inicial fue correcta. El modelo actancial nos permitió ver algo que el análisis visual directo no revelaba: que el Ayudante (Bono de bienvenida) cumple una doble función actancial: facilita la acción del Sujeto Y desplaza visualmente al Oponente, volviéndolo invisible. Sin la rejilla de Greimas habríamos leído el bono solo como un recurso promocional, no como un mecanismo de ocultamiento narrativo.';
 
   // 6. Tarjeta de plenario
   appState.plenario = {
-    claim: 'Confianza construye seguridad emocional ocultando estratégicamente al Oponente (la inflación) y subordinando al Ayudante al espacio del legal.',
-    contrast: 'A diferencia de Inkafarma (alta intensidad emocional masiva con la madre como Sujeto cálido), Confianza usa baja intensidad porque el sector financiero exige sobriedad para producir confianza.',
-    proposal: 'Visibilizar mínimamente al Oponente (inflación) como justificación racional fortalecería el Eje del Saber sin romper la calma visual.',
-    question: '¿Es éticamente válido que un anuncio financiero oculte al Oponente para sostener una promesa emocional?'
+    claim: '1xBET construye la ilusión de victoria segura ocultando al Oponente (la probabilidad real) detrás del Bono de bienvenida como escudo narrativo.',
+    contrast: 'A diferencia de Confianza/Banco (baja intensidad + datos visibles), 1xBET maximiza la intensidad emocional y elimina toda información racional — el Oponente simplemente no existe en el relato.',
+    proposal: 'Incorporar un elemento visual mínimo de responsabilidad (tipo "juega con control") funcionaría como Destinador ético sin romper el cuadrante Emocional Nicho.',
+    question: '¿Puede un anuncio de apuestas funcionar sin ocultar al Oponente, o la opacidad del riesgo es estructuralmente necesaria para el cuadrante Emocional Nicho?'
   };
 
   // 7. Marcar como completado
-  if(typeof markSectorCompleted === 'function') markSectorCompleted('banco');
-  if(!appState.completed.includes('banco')) appState.completed.push('banco');
+  if(typeof markSectorCompleted === 'function') markSectorCompleted('casino');
+  if(!appState.completed.includes('casino')) appState.completed.push('casino');
 
   // 8. Llenar campos del DOM por si el usuario revisa fases anteriores
   try{
@@ -5894,7 +6056,7 @@ function runDemoFill(){
 
   // 9. Saltar directo al informe
   goTo(4);
-  toast('🤡 Modo demo activado · informe del Banco prellenado', 'ok');
+  toast('🤡 Modo demo activado · informe de Casino 1xBET prellenado', 'ok');
 }
 
 /* =========================================================
@@ -5923,10 +6085,10 @@ document.addEventListener('DOMContentLoaded',()=>{
    ========================================================= */
 function initEnhancements(){
 
-  // ----- BOTÓN DEMO PAYASO (rellena el caso modelo Banco) -----
+  // ----- BOTÓN DEMO PAYASO (rellena el caso modelo Casino · 1xBET) -----
   const btnDemo = $('#btnDemoFill');
   if(btnDemo) btnDemo.addEventListener('click', () => {
-    if(!confirm('🤡 MODO DEMO\n\nEsto rellenará automáticamente todo el caso modelo (Banco · Confianza) con respuestas de ejemplo, dejándote en el informe.\n\n¿Continuar?')) return;
+    if(!confirm('🤡 MODO DEMO\n\nEsto rellenará automáticamente todo el caso modelo (Casino · 1xBET) con respuestas de ejemplo, dejándote en el informe.\n\n¿Continuar?')) return;
     runDemoFill();
   });
 
